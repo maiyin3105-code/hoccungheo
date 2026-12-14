@@ -53,3 +53,7 @@ Phụ lục 1 ghi TK 5212 là *Giảm giá hàng bán*, 5213 là *Hàng bán b�
 ## Đưa lên mạng (GitHub Pages)
 
 Settings → Pages → Branch `main`, thư mục `/ (root)` → Save. Trên tài khoản GitHub miễn phí, Pages chỉ chạy với repo công khai (public).
+
+## Ghim vào màn hình chính (hình con heo)
+
+Mở web bằng địa chỉ GitHub Pages trên Safari → nút Chia sẻ → **Thêm vào MH chính**. Biểu tượng là hình heo (`apple-touch-icon*.png`, `icon-*.png`). Nếu trước đó đã ghim rồi, xóa biểu tượng cũ rồi ghim lại để iPad lấy hình mới.

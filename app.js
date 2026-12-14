@@ -201,6 +201,15 @@ function home() {
   </section>
 
   <section class="sec">
+    <h2>Nguyên lý kế toán, chương 1 đến 5</h2>
+    <p class="sub">Tóm tắt bài trên lớp, thuật ngữ tiếng Anh và bài luyện có lời giải.</p>
+    <div class="modes">
+      ${[['hoc', '📖', 'Tóm tắt 5 chương', 'Đọc nhanh, có liên hệ TT200'], ['tu', '🔤', 'Thuật ngữ Anh–Việt', `${TERMS.length} từ, lật thẻ hoặc khoanh`], ['luyen', '📝', 'Luyện bài', `${NL.PRACTICE.length} câu có lời giải`], ['tonghop', '🧾', 'Bài tổng hợp', 'Định khoản cả tháng, lập bảng cân đối thử']]
+      .map(([h, i, t, d]) => `<a class="mode" href="#${h}"><span class="ic">${i}</span><span><b>${t}</b><span>${d}</span></span></a>`).join('')}
+    </div>
+  </section>
+
+  <section class="sec">
     <h2>Lộ trình 5 ngày</h2>
     <p class="sub">Mỗi ngày một phần, bấm Học là heo chọn đúng phần đó cho bạn.</p>
     <div class="plan">${PLAN.map((p, i) => {
@@ -217,7 +226,7 @@ function home() {
       return `<div class="grp"><span class="k">${k}</span><span>${esc(LOAI[k].t)}</span><em>${gm}/${g.length}</em><div class="bar"><i style="width:${Math.round(gm / g.length * 100)}%"></i></div></div>`;
     }).join('')}</div>
   </section>
-  <p class="footer">Danh mục theo Phụ lục 1, Thông tư 200/2014/TT-BTC. Tiến độ lưu trên máy này.<br><button class="linkbtn" id="reset">Xóa tiến độ</button></p>`;
+  <p class="footer">Danh mục theo Phụ lục 1, Thông tư 200/2014/TT-BTC. Phần nguyên lý tóm tắt từ bài giảng trên lớp. Tiến độ lưu trên máy này.<br><button class="linkbtn" id="reset">Xóa tiến độ</button></p>`;
   app.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => {
     const p = PLAN[+b.dataset.plan]; S.set = { loai: p.loai.slice(), cap: p.cap }; save(); location.hash = 'flash';
   });
@@ -553,26 +562,267 @@ function tips() {
   </div>`;
 }
 
+/* ---------- Nguyên lý kế toán (chương 1–5) ---------- */
+const NL = window.NGUYEN_LY || { CHAPTERS: [], TERMS: [], PRACTICE: [], CASE: null };
+const TERMS = NL.TERMS.map(([en, vi, d, ch]) => ({ id: 'en:' + en.toLowerCase(), en, vi, d, ch }));
+S.tch = S.tch || []; S.tmode = S.tmode || 'the'; S.tdir = S.tdir || 'en'; S.pch = S.pch || [];
+const CHS = NL.CHAPTERS.map(c => c.n);
+const chT = n => (NL.CHAPTERS.find(c => c.n === n) || {}).t || '';
+const tMastered = t => card(t.id).b >= 3;
+const tPool = () => TERMS.filter(t => !S.tch.length || S.tch.includes(t.ch));
+const pPool = () => NL.PRACTICE.filter(p => !S.pch.length || S.pch.includes(p.ch));
+function chScope(key, count) {
+  const cur = S[key];
+  return `<div class="scope"><label>Chương nào?</label><div class="chips">${['all'].concat(CHS).map(k => {
+    const on = k === 'all' ? !cur.length : cur.includes(k);
+    return `<button class="chip ${on ? 'on' : ''}" data-ch="${k}" aria-pressed="${on}" title="${k === 'all' ? 'Tất cả' : esc(chT(k))}">${k === 'all' ? 'Tất cả' : 'Chương ' + k}</button>`;
+  }).join('')}</div>${count ? `<div class="count">${count}</div>` : ''}</div>`;
+}
+function bindCh(key, rerender) {
+  app.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => {
+    const k = b.dataset.ch;
+    if (k === 'all') S[key] = [];
+    else { const n = +k; S[key] = S[key].includes(n) ? S[key].filter(x => x !== n) : S[key].concat(n).sort(); }
+    save(); rerender();
+  });
+}
+const goCh = (key, n, hash) => { S[key] = [n]; save(); location.hash = hash; };
+
+/* trang chính của phần nguyên lý + tóm tắt chương */
+function hoc(arg) {
+  const c = NL.CHAPTERS.find(x => String(x.n) === String(arg));
+  if (c) return chapter(c);
+  const tm = TERMS.filter(tMastered).length;
+  app.innerHTML = `<h2>Nguyên lý kế toán</h2>
+  <p class="sub">Tóm tắt 5 chương trên lớp, có giữ thuật ngữ tiếng Anh. Đọc tóm tắt, học thuật ngữ, rồi làm bài luyện có lời giải.</p>
+  <div class="modes">
+    ${[['tu', '🔤', 'Thuật ngữ Anh–Việt', `${TERMS.length} từ · đã thuộc ${tm}`], ['luyen', '📝', 'Luyện bài có lời giải', `${NL.PRACTICE.length} câu${S.best.luyen != null ? ` · cao nhất ${S.best.luyen}/10` : ''}`], ['tonghop', '🧾', 'Bài tổng hợp', 'Định khoản cả tháng, lập bảng cân đối thử']]
+      .map(([h, i, t, d]) => `<a class="mode" href="#${h}"><span class="ic">${i}</span><span><b>${t}</b><span>${d}</span></span></a>`).join('')}
+  </div>
+  <section class="sec"><h2>Tóm tắt từng chương</h2>
+  <div class="plan">${NL.CHAPTERS.map(c => {
+    const ts = TERMS.filter(t => t.ch === c.n), m = ts.filter(tMastered).length;
+    return `<div class="day"><span class="n">${c.n}</span><div><b>${esc(c.t)}</b><small>${esc(c.en)} · thuộc ${m}/${ts.length} thuật ngữ</small><div class="bar"><i style="width:${ts.length ? Math.round(m / ts.length * 100) : 0}%"></i></div></div><a class="btn ghost" href="#hoc-${c.n}">Đọc chương ${c.n}</a></div>`;
+  }).join('')}</div></section>`;
+}
+function partHTML(p) {
+  const body = p.table
+    ? `<table class="tbl">${p.table.map((r, i) => `<tr>${r.map(x => i ? `<td>${x}</td>` : `<th>${x}</th>`).join('')}</tr>`).join('')}</table>`
+    : `<ul>${p.items.map(x => `<li>${x}</li>`).join('')}</ul>`;
+  return `<div class="tip ${p.table ? 'wide' : ''}"><h3>${esc(p.h)}</h3>${body}</div>`;
+}
+function chapter(c) {
+  const i = NL.CHAPTERS.indexOf(c), prev = NL.CHAPTERS[i - 1], next = NL.CHAPTERS[i + 1];
+  app.innerHTML = `<p class="crumb"><a href="#hoc">Nguyên lý kế toán</a> › Chương ${c.n}</p>
+  <h2>Chương ${c.n}: ${esc(c.t)}</h2><p class="sub"><i>${esc(c.en)}</i>. ${esc(c.goal)}</p>
+  <div class="tips">${c.parts.map(partHTML).join('')}
+    ${c.vn && c.vn.length ? `<div class="tip vn"><h3>Liên hệ Thông tư 200 🇻🇳</h3><ul>${c.vn.map(x => `<li>${x}</li>`).join('')}</ul></div>` : ''}
+  </div>
+  <div class="row center" style="margin-top:18px">
+    <button class="btn" data-go="tu">Học thuật ngữ chương ${c.n}</button>
+    <button class="btn ghost" data-go="luyen">Luyện câu hỏi chương ${c.n}</button>
+    ${c.n === 3 ? '<a class="btn ghost" href="#tonghop">Bài tổng hợp</a>' : ''}
+  </div>
+  <div class="row center pager">${prev ? `<a class="linkbtn" href="#hoc-${prev.n}">← Chương ${prev.n}</a>` : '<span></span>'}${next ? `<a class="linkbtn" href="#hoc-${next.n}">Chương ${next.n} →</a>` : ''}</div>`;
+  app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => goCh(b.dataset.go === 'tu' ? 'tch' : 'pch', c.n, b.dataset.go));
+}
+
+/* thuật ngữ: thẻ, trắc nghiệm, danh sách */
+let T = null, TQ = null, TL = '';
+function tu() {
+  const p = tPool();
+  const head = `<p class="crumb"><a href="#hoc">Nguyên lý kế toán</a> › Thuật ngữ</p>
+    ${chScope('tch', `${p.length} thuật ngữ · đã thuộc ${p.filter(tMastered).length}`)}
+    <div class="scope"><label>Học kiểu gì?</label>${chipsHTML('tm', S.tmode, [['the', 'Lật thẻ'], ['khoanh', 'Trắc nghiệm'], ['bang', 'Danh sách']])}
+    ${S.tmode !== 'bang' ? `<label>Hỏi bằng</label>${chipsHTML('td', S.tdir, [['en', 'Tiếng Anh → nghĩa'], ['vi', 'Nghĩa → tiếng Anh']])}` : ''}</div>`;
+  const bind = () => {
+    bindCh('tch', () => { T = TQ = null; tu(); });
+    app.querySelectorAll('[data-tm]').forEach(b => b.onclick = () => { S.tmode = b.dataset.tm; save(); T = TQ = null; tu(); });
+    app.querySelectorAll('[data-td]').forEach(b => b.onclick = () => { S.tdir = b.dataset.td; save(); T = TQ = null; tu(); });
+  };
+  if (S.tmode === 'bang') {
+    app.innerHTML = `<div class="stage">${head}<input class="search" id="tq" type="search" placeholder="Tìm tiếng Anh hoặc tiếng Việt" value="${esc(TL)}" aria-label="Tìm thuật ngữ"><div id="tlst"></div></div>`;
+    bind();
+    const q = $('#tq'); q.oninput = () => { TL = q.value; drawTerms(); }; drawTerms();
+    return;
+  }
+  if (S.tmode === 'khoanh') return tquiz(head, bind);
+  if (!T) {
+    const now = Date.now();
+    const due = p.filter(t => { const c = card(t.id); return c.b > 0 && c.d <= now; }).sort((x, y) => card(x.id).d - card(y.id).d);
+    let q = due.concat(shuffle(p.filter(t => card(t.id).b === 0))).slice(0, 20), review = false;
+    if (!q.length) { q = shuffle(p).slice(0, 20); review = true; }
+    T = { q, done: 0, total: q.length, flipped: false, review };
+  }
+  const t = T.q[0];
+  if (!t) {
+    rain();
+    app.innerHTML = `<div class="stage"><div class="done-box">${pig('wow')}<h2>Xong ${T.total} thuật ngữ rồi!</h2><p class="sub">Từ nào còn yếu heo sẽ nhắc lại đúng lúc.</p>
+      <div class="row center"><button class="btn" id="more">Học thêm</button><button class="btn ghost" id="tk">Làm trắc nghiệm</button></div></div></div>`;
+    $('#more').onclick = () => { T = null; tu(); };
+    $('#tk').onclick = () => { S.tmode = 'khoanh'; save(); T = TQ = null; tu(); };
+    return;
+  }
+  const en = S.tdir === 'en';
+  app.innerHTML = `<div class="stage">${head}
+    ${T.review ? '<p class="sub center">Đã ôn hết từ đến hạn, heo cho ôn thêm ngẫu nhiên nè.</p>' : ''}
+    <div class="prog"><span>${T.done}/${T.total}</span><div class="bar"><i style="width:${T.done / T.total * 100}%"></i></div><span>${T.q.length} thẻ còn lại</span></div>
+    <div class="flip ${T.flipped ? 'on' : ''}" id="card" role="button" tabindex="0" aria-label="Lật thẻ">
+      <div class="flip-in"><div class="face"><div class="big-name ${en ? 'en' : ''}">${esc(en ? t.en : t.vi)}</div><div class="hint">${en ? 'Nghĩa là gì?' : 'Tiếng Anh là gì?'} Chạm để lật</div></div>
+      <div class="face back"><div class="big-name en">${esc(t.en)}</div><div class="big-name" style="font-size:22px">${esc(t.vi)}</div><div class="mean">${esc(t.d)}</div><div class="tags"><span class="tag">Chương ${t.ch}: ${esc(chT(t.ch))}</span></div></div></div>
+    </div>
+    <div class="grade"><button class="btn no" id="no">Chưa nhớ 😵</button><button class="btn" id="yes">Nhớ rồi 🐷</button></div>
+    <p class="hint center">Phím tắt: Space để lật, 1 chưa nhớ, 2 nhớ rồi</p></div>`;
+  bind();
+  const c = $('#card');
+  c.onclick = () => { T.flipped = !T.flipped; c.classList.toggle('on', T.flipped); };
+  c.onkeydown = e => { if (e.key === 'Enter') c.onclick(); };
+  $('#no').onclick = () => answerTerm(false);
+  $('#yes').onclick = () => answerTerm(true);
+}
+function answerTerm(good) {
+  const t = T.q.shift();
+  grade(t.id, good); feedback(good);
+  if (good) T.done++; else T.q.splice(Math.min(3, T.q.length), 0, t);
+  T.flipped = false; tu();
+}
+function drawTerms() {
+  const k = norm(TL);
+  const hit = t => !k || norm(t.en).includes(k) || norm(t.vi).includes(k);
+  let html = '';
+  for (const n of CHS) {
+    const ts = tPool().filter(t => t.ch === n && hit(t));
+    if (!ts.length) continue;
+    html += `<div class="lgrp"><h3>Chương ${n}: ${esc(chT(n))}</h3></div><div class="terms">${ts.map(t => `<div class="term"><b>${esc(t.en)}</b><span>${esc(t.vi)}</span><small>${esc(t.d)}</small><i class="dot ${tMastered(t) ? 'm' : ''}"></i></div>`).join('')}</div>`;
+  }
+  $('#tlst').innerHTML = html || '<p class="sub center">Heo tìm không ra, thử chữ khác nha 🐽</p>';
+}
+function tquiz(head, bind) {
+  const p = tPool();
+  if (!TQ) {
+    const pick10 = p.map(t => ({ t, k: Math.random() * (1 + (5 - card(t.id).b) + (card(t.id).w || 0) * 2) })).sort((x, y) => y.k - x.k).slice(0, Math.min(10, p.length)).map(x => x.t);
+    TQ = { i: 0, ok: 0, list: pick10.map(t => {
+      const same = shuffle(TERMS.filter(x => x !== t && x.ch === t.ch)), other = shuffle(TERMS.filter(x => x !== t && x.ch !== t.ch));
+      const key = S.tdir === 'en' ? 'vi' : 'en', seen = new Set([t[key]]), ds = [];
+      for (const x of same.concat(other)) { if (!seen.has(x[key])) { seen.add(x[key]); ds.push(x); } if (ds.length === 3) break; }
+      return { t, key, opts: shuffle([t, ...ds]).map(x => ({ s: x[key], ok: x === t })) };
+    }) };
+  }
+  if (TQ.i >= TQ.list.length) {
+    const n = TQ.list.length, k = TQ.ok; if (k / n >= .8) rain();
+    app.innerHTML = `<div class="stage"><div class="done-box">${pig(k / n >= .8 ? 'wow' : k / n >= .5 ? 'happy' : 'sad')}<div class="score">${k}/${n}</div>
+      <h2>${k === n ? 'Thuộc làu luôn, heo quỳ 🙇' : k / n >= .8 ? 'Tiếng Anh chuyên ngành ngon rồi!' : 'Lật thẻ thêm chút rồi làm lại nha'}</h2>
+      <div class="row center" style="margin-top:16px"><button class="btn" id="again">Lượt mới</button></div></div></div>`;
+    $('#again').onclick = () => { TQ = null; tu(); };
+    return;
+  }
+  const q = TQ.list[TQ.i];
+  app.innerHTML = `<div class="stage">${head}
+    <div class="prog"><span>Câu ${TQ.i + 1}/${TQ.list.length}</span><div class="bar"><i style="width:${TQ.i / TQ.list.length * 100}%"></i></div><span>Đúng ${TQ.ok}</span></div>
+    <div class="q"><div class="ask">${q.key === 'vi' ? 'Thuật ngữ này nghĩa là gì?' : 'Tiếng Anh của từ này là gì?'}</div><div class="what ${q.key === 'vi' ? 'en' : ''}">${esc(q.key === 'vi' ? q.t.en : q.t.vi)}</div></div>
+    <div class="opts">${q.opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="l">${'ABCD'[i]}</span><span>${esc(o.s)}</span></button>`).join('')}</div>
+    <div class="after" id="after"></div></div>`;
+  bind();
+  const btns = [...app.querySelectorAll('.opt')];
+  btns.forEach(b => b.onclick = () => {
+    if (q.done) return; q.done = true;
+    const i = +b.dataset.i, good = q.opts[i].ok;
+    btns.forEach((x, j) => { x.disabled = true; if (q.opts[j].ok) x.classList.add('ok'); else if (j === i) x.classList.add('bad'); });
+    grade(q.t.id, good); feedback(good); if (good) TQ.ok++;
+    $('#after').innerHTML = `<div class="mean"><b>${esc(q.t.en)}</b> · ${esc(q.t.vi)}. ${esc(q.t.d)}</div><button class="btn" id="next">${TQ.i + 1 < TQ.list.length ? 'Câu tiếp' : 'Xem kết quả'} →</button>`;
+    $('#next').onclick = () => { TQ.i++; tu(); };
+    $('#next').focus({ preventScroll: true });
+  });
+}
+
+/* luyện bài có lời giải */
+let P = null;
+function luyen() {
+  const pool = pPool();
+  if (!P) P = { i: 0, ok: 0, list: shuffle(pool).slice(0, 10).map(x => { const o = shuffle(x.o.map((s, j) => ({ s, ok: j === x.a }))); return { x, o }; }) };
+  const head = `<p class="crumb"><a href="#hoc">Nguyên lý kế toán</a> › Luyện bài</p>${chScope('pch', `${pool.length} câu trong ngân hàng · mỗi lượt 10 câu`)}`;
+  if (!P.list.length) { app.innerHTML = `<div class="stage">${head}<p class="sub center">Chưa có câu nào ở phần này.</p></div>`; bindCh('pch', () => { P = null; luyen(); }); return; }
+  if (P.i >= P.list.length) {
+    const n = P.list.length, k = P.ok; if (k / n >= .8) rain();
+    if (n === 10 && k > (S.best.luyen || 0)) { S.best.luyen = k; save(); }
+    app.innerHTML = `<div class="stage"><div class="done-box">${pig(k / n >= .8 ? 'wow' : k / n >= .5 ? 'happy' : 'sad')}<div class="score">${k}/${n}</div>
+      <h2>${k === n ? 'Mười trên mười, đi thi được rồi đó!' : k / n >= .8 ? 'Vững lắm, thêm một lượt là chắc' : k / n >= .5 ? 'Ổn rồi, đọc lại lời giải câu sai nha' : 'Đọc lại tóm tắt chương rồi làm lại nha'}</h2>
+      <div class="row center" style="margin-top:16px"><button class="btn" id="again">Lượt mới</button><a class="btn ghost" href="#hoc">Đọc tóm tắt</a></div></div></div>`;
+    $('#again').onclick = () => { P = null; luyen(); };
+    return;
+  }
+  const q = P.list[P.i];
+  app.innerHTML = `<div class="stage">${head}
+    <div class="prog"><span>Câu ${P.i + 1}/${P.list.length}</span><div class="bar"><i style="width:${P.i / P.list.length * 100}%"></i></div><span>Đúng ${P.ok}</span></div>
+    <div class="q left"><div class="ask">Chương ${q.x.ch}: ${esc(chT(q.x.ch))}</div><div class="qtext">${esc(q.x.q)}</div></div>
+    <div class="opts">${q.o.map((o, i) => `<button class="opt" data-i="${i}"><span class="l">${'ABCD'[i]}</span><span>${esc(o.s)}</span></button>`).join('')}</div>
+    <div class="after" id="after"></div></div>`;
+  bindCh('pch', () => { P = null; luyen(); });
+  const btns = [...app.querySelectorAll('.opt')];
+  btns.forEach(b => b.onclick = () => {
+    if (q.done) return; q.done = true;
+    const i = +b.dataset.i, good = q.o[i].ok;
+    btns.forEach((x, j) => { x.disabled = true; if (q.o[j].ok) x.classList.add('ok'); else if (j === i) x.classList.add('bad'); });
+    tick(); feedback(good); if (good) P.ok++;
+    $('#after').innerHTML = `<div class="why"><b>Lời giải</b>${esc(q.x.why)}</div><button class="btn" id="next">${P.i + 1 < P.list.length ? 'Câu tiếp' : 'Xem kết quả'} →</button>`;
+    $('#next').onclick = () => { P.i++; luyen(); };
+    $('#next').focus({ preventScroll: true });
+  });
+}
+
+/* bài tổng hợp có lời giải từng bước */
+let CS = 0;
+function tonghop() {
+  const C = NL.CASE;
+  if (!C) { app.innerHTML = '<p class="sub center">Chưa có bài tổng hợp.</p>'; return; }
+  const sum = a => a.reduce((s, x) => s + x[1], 0);
+  const bd = sum(C.bank.dr), bc = sum(C.bank.cr), bal = bd - bc;
+  const td = C.tb.reduce((s, r) => s + r[1], 0), tc = C.tb.reduce((s, r) => s + r[2], 0);
+  const steps = [
+    ['Bước 1: Định khoản', `<table class="tbl"><tr><th>Ngày</th><th>Nợ</th><th>Có</th><th>Số tiền</th><th>TT200</th></tr>${C.tx.map(r => `<tr><td>${r[0]}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${r[4]}</td><td>${r[5]} / ${r[6]}</td></tr>`).join('')}</table><p class="hint">${esc(C.note)}</p>`],
+    ['Bước 2: Khóa sổ tài khoản Ngân hàng', `<div class="tacc"><div><h4>Nợ</h4>${C.bank.dr.map(r => `<p><span>${esc(r[0])}</span><b>${r[1]}</b></p>`).join('')}<p class="tot"><span></span><b>${bd}</b></p></div>
+      <div><h4>Có</h4>${C.bank.cr.map(r => `<p><span>${esc(r[0])}</span><b>${r[1]}</b></p>`).join('')}<p class="cd"><span>Balance c/d</span><b>${bal}</b></p><p class="tot"><span></span><b>${bd}</b></p></div></div>
+      <p>Tổng Nợ ${bd}, tổng Có ${bc}. Ghi <b>Balance c/d ${bal}</b> bên Có cho hai bên bằng nhau. Ngày 1/7 số dư đầu kỳ <b>Balance b/d ${bal}</b> nằm bên Nợ. Các tài khoản khác làm y hệt.</p>`],
+    ['Bước 3: Bảng cân đối thử ngày 30/6', `<table class="tbl"><tr><th>Tài khoản</th><th>Nợ</th><th>Có</th></tr>${C.tb.map(r => `<tr><td>${esc(r[0])}</td><td>${r[1] || ''}</td><td>${r[2] || ''}</td></tr>`).join('')}<tr class="tot"><td><b>Cộng</b></td><td><b>${td}</b></td><td><b>${tc}</b></td></tr></table>
+      <p>Hai cột bằng nhau nên ghi kép đúng về số học. Để ý: tài sản, chi phí, drawings nằm cột Nợ; vốn, nợ phải trả, doanh thu nằm cột Có.</p>`],
+    ['Bước 4: Làm thêm, tính lãi và kiểm tra phương trình', `<ul>${C.extra.map(x => `<li>${x}</li>`).join('')}</ul>`]
+  ];
+  app.innerHTML = `<p class="crumb"><a href="#hoc">Nguyên lý kế toán</a> › Bài tổng hợp</p>
+  <h2>${esc(C.t)}</h2><p class="sub">${esc(C.intro)} Tự làm ra giấy trước, rồi bấm từng bước để so.</p>
+  <div class="tip wide"><h3>Các nghiệp vụ trong tháng</h3><ol class="txl">${C.tx.map(r => `<li><b>${r[0]}</b> ${esc(r[1])}</li>`).join('')}</ol></div>
+  <div class="steps">${steps.map((s, i) => `<div class="tip wide step"><h3>${s[0]}</h3>${i < CS ? s[1] : `<button class="btn ghost" data-step="${i}">${i === CS ? 'Hiện lời giải' : 'Làm bước trước đã'}</button>`}</div>`).join('')}</div>
+  ${CS ? '<div class="row center"><button class="linkbtn" id="hide">Ẩn lời giải, làm lại từ đầu</button></div>' : ''}`;
+  app.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { if (+b.dataset.step === CS) { CS++; tick(); if (CS === steps.length) { rain(); say('Làm xong cả tháng sổ sách, giỏi quá 🐷✨', 'wow'); } tonghop(); } else say('Làm lần lượt từng bước nha 🐷'); });
+  if ($('#hide')) $('#hide').onclick = () => { CS = 0; tonghop(); };
+}
+
 /* ---------- router ---------- */
-const VIEWS = { home, flash, quiz, write, match, list, tips };
+const VIEWS = { home, flash, quiz, write, match, list, tips, hoc, tu, luyen, tonghop };
+const NAV_OF = { tu: 'hoc', luyen: 'hoc', tonghop: 'hoc' };
 function route() {
-  const h = location.hash.slice(1);
+  const [h, arg] = location.hash.slice(1).split('-');
   const v = VIEWS[h] ? h : 'home';
   if (v !== 'match') clearInterval(mT);
   if (Q && Q.i >= Q.list.length) Q = null;
   if (W && W.i >= W.list.length) W = null;
   if (F && !F.q.length) F = null;
   if (M && M.done >= M.items.length) M = null;
-  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === v));
-  VIEWS[v]();
+  if (TQ && TQ.i >= TQ.list.length) TQ = null;
+  if (P && P.i >= P.list.length) P = null;
+  if (T && !T.q.length) T = null;
+  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === (NAV_OF[v] || v)));
+  VIEWS[v](arg);
   window.scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
 addEventListener('keydown', e => {
-  if ((location.hash.slice(1)) !== 'flash' || !F || e.target.closest('input')) return;
+  if (e.target.closest('input')) return;
+  const h = location.hash.slice(1);
+  const onFlash = h === 'flash' && F && F.q.length, onTerm = h === 'tu' && S.tmode === 'the' && T && T.q.length;
+  if (!onFlash && !onTerm) return;
   if (e.key === ' ') { e.preventDefault(); const c = $('#card'); if (c) c.onclick(); }
-  if (e.key === '1') answerFlash(false);
-  if (e.key === '2') answerFlash(true);
+  if (e.key === '1') onFlash ? answerFlash(false) : answerTerm(false);
+  if (e.key === '2') onFlash ? answerFlash(true) : answerTerm(true);
 });
 route();
 if (!S.seen) { S.seen = 1; save(); setTimeout(() => say('Chào bạn! Heo sẽ học cùng bạn nha 🐷'), 600); }

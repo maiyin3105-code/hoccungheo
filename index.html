@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Học cùng Heo</title>
+<meta name="claude:search" content="Trang web học thuộc hệ thống tài khoản kế toán doanh nghiệp theo Thông tư 200 với chú heo hồng cổ vũ. Người học lật thẻ ghi nhớ, làm trắc nghiệm, luyện viết số hiệu và tên tài khoản, chơi ghép cặp, tra cứu và đọc mẹo nhớ; tiến độ được lưu và lặp lại theo khoảng cách. Giao diện màu hồng, tối giản, hợp với iPad và điện thoại, giống một ứng dụng flashcard kiểu Anki hay Quizlet.">
+<meta name="theme-color" content="#ff7eb0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Học cùng Heo">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#home" aria-label="Về trang chủ"><span class="logo" id="logo"></span><span>Học cùng Heo</span></a>
+  <nav class="nav">
+    <a href="#home" data-nav="home">Trang chủ</a>
+    <a href="#flash" data-nav="flash">Thẻ</a>
+    <a href="#quiz" data-nav="quiz">Trắc nghiệm</a>
+    <a href="#list" data-nav="list">Tra cứu</a>
+  </nav>
+</header>
+<main id="app"><p class="loading">Heo đang chuẩn bị bài...</p></main>
+<div class="buddy" id="buddy" aria-live="polite"><div class="bubble" id="bubble"></div><div class="buddy-pig" id="buddyPig"></div></div>
+<div class="rain" id="rain" aria-hidden="true"></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
